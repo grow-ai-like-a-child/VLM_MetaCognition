@@ -520,9 +520,9 @@ def create_publication_figure():
     # Save figure
     print("\n4. Saving figures...")
     output_files = [
-        '../results/figures/publication/figure3_model_comparison_logits.png',
-        '../results/figures/publication/figure3_model_comparison_logits.pdf',
-        '../results/figures/publication/figure3_model_comparison_logits.svg'
+        '../results/figures/publication/figure4_model_comparison_logits.png',
+        '../results/figures/publication/figure4_model_comparison_logits.pdf',
+        '../results/figures/publication/figure4_model_comparison_logits.svg'
     ]
     
     # Create output directory if it doesn't exist
