@@ -332,9 +332,9 @@ def plot_task_panel(ax_aic, ax_pmodel, task, task_color, panel_label, aic_summar
         inset_aic.patch.set_facecolor('white')
         inset_aic.patch.set_alpha(0.9)
     
-    # Add panel label
-    ax_aic.text(-0.25, 1.05, panel_label, transform=ax_aic.transAxes, 
-                fontsize=18, weight='bold', va='bottom')
+    # Add panel label with task name
+    ax_aic.text(-0.35, 1.05, f'{panel_label}  {task} Task', transform=ax_aic.transAxes, 
+                fontsize=18, weight='bold', va='top', ha='left')
     
     # =====================
     # Right plot: p_model analysis
@@ -426,11 +426,11 @@ def create_publication_figure(all_task_data):
     # fig.suptitle('Model Comparison Across Tasks', fontsize=20, weight='bold', y=0.95)
     
     # Save figure
-    os.makedirs('../results/figures/publication', exist_ok=True)
+    os.makedirs('../../results/figures/publication', exist_ok=True)
     output_files = [
-        '../results/figures/publication/figure3_model_comparison.png',
-        '../results/figures/publication/figure3_model_comparison.pdf',
-        '../results/figures/publication/figure3_model_comparison.svg'
+        '../../results/figures/publication/figure3_model_comparison.png',
+        '../../results/figures/publication/figure3_model_comparison.pdf',
+        '../../results/figures/publication/figure3_model_comparison.svg'
     ]
     
     for output_file in output_files:
@@ -479,8 +479,8 @@ def create_simple_summary_plot(all_task_data):
         ax.spines['right'].set_visible(False)
     
     plt.tight_layout()
-    os.makedirs('../results/figures/supplementary', exist_ok=True)
-    plt.savefig('../results/figures/supplementary/figureS1_summary.png', dpi=300, bbox_inches='tight')
+    os.makedirs('../../results/figures/supplementary', exist_ok=True)
+    plt.savefig('../../results/figures/supplementary/figureS1_summary.png', dpi=300, bbox_inches='tight')
     print("  ✅ Saved: ../results/figures/supplementary/figureS1_summary.png")
     plt.close()
 
@@ -495,8 +495,8 @@ def main():
     try:
         # 1. 读取现有的拟合数据
         print("\n1. Loading existing fitted data...")
-        fits_df = pd.read_csv('../data/analysis_outputs/model_fits.csv')
-        bootstrap_df = pd.read_csv('../data/analysis_outputs/bootstrap_results.csv')
+        fits_df = pd.read_csv('../../data/model_fitting/vlm_selfreport_fits.csv')
+        bootstrap_df = pd.read_csv('../../data/model_fitting/vlm_selfreport_bootstrap.csv')
         
         print(f"   - 模型拟合结果: {len(fits_df)} 行")
         print(f"   - Bootstrap结果: {len(bootstrap_df)} 行")
@@ -509,7 +509,7 @@ def main():
         tasks = ['Grid', 'Gabor', 'Brightness']
         all_task_data = {}
         
-        os.makedirs('../data/figure_data', exist_ok=True)
+        os.makedirs('../../data/figure_data', exist_ok=True)
         
         for task in tasks:
             print(f"\n   处理 {task} 任务...")
@@ -531,7 +531,7 @@ def main():
             
             # 保存任务数据
             task_name = task.lower() if task != 'Brightness' else 'brightness'
-            combined_file = f'../data/figure_data/{task_name}_metrics.csv'
+            combined_file = f'../../data/figure_data/{task_name}_metrics.csv'
             combined.to_csv(combined_file, index=False)
             print(f"     ✅ 保存: {combined_file}")
             
@@ -560,12 +560,12 @@ def main():
         print("\n3. 创建全局汇总表...")
         all_combined = []
         for task in tasks:
-            task_combined = pd.read_csv(f'../data/figure_data/{task.lower() if task != "Brightness" else "brightness"}_metrics.csv')
+            task_combined = pd.read_csv(f'../../data/figure_data/{task.lower() if task != "Brightness" else "brightness"}_metrics.csv')
             task_combined.insert(0, 'task', task)
             all_combined.append(task_combined)
         
         full_summary = pd.concat(all_combined, ignore_index=True)
-        full_summary.to_csv('../data/figure_data/summary_all_tasks.csv', index=False)
+        full_summary.to_csv('../../data/figure_data/summary_all_tasks.csv', index=False)
         print("   ✅ 保存: summary_all_tasks.csv")
         
         # 3. 生成图表

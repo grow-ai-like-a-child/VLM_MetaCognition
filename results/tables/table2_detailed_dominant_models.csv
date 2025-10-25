@@ -2,12 +2,12 @@ method,task,vlm,dominant_model,max_win_rate
 Self-report,Grid,qwen2.5-vl-7b,BCH,0.5033333333333333
 Self-report,Grid,qwen2.5-vl-72b,PE,1.0
 Self-report,Grid,ovis2_34b,PE,0.5533333333333333
-Self-report,Grid,kimi-vl-a3b,LogN,0.82
+Self-report,Grid,kimi-vl-a3b,BCH,0.56
 Self-report,Grid,gemma3_27b,PE,0.85
 Self-report,Grid,qwen2.5-vl-32b,PE,1.0
-Self-report,Gabor,qwen2.5-vl-7b,LogN,0.8733333333333333
+Self-report,Gabor,qwen2.5-vl-7b,PE,1.0
 Self-report,Gabor,qwen2.5-vl-72b,PE,0.5166666666666667
-Self-report,Gabor,ovis2_34b,PE,0.4966666666666666
+Self-report,Gabor,ovis2_34b,BCH,0.5033333333333333
 Self-report,Gabor,kimi-vl-a3b,BCH,0.5633333333333334
 Self-report,Gabor,gemma3_27b,PE,0.61
 Self-report,Gabor,qwen2.5-vl-32b,PE,0.63

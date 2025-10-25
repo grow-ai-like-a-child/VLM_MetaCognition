@@ -436,8 +436,8 @@ def create_publication_figure():
     
     # Load data from VLM_Metacognition_Analysis_Package
     print("\n1. Loading data from VLM_Metacognition_Analysis_Package...")
-    fits_df = pd.read_csv('../data/analysis_outputs/vlm_metacognition_logits_300boot_realtime_fits.csv')
-    bootstrap_df = pd.read_csv('../data/analysis_outputs/vlm_metacognition_logits_300boot_realtime_bootstrap.csv')
+    fits_df = pd.read_csv('../../data/model_fitting/vlm_logits_fits.csv')
+    bootstrap_df = pd.read_csv('../../data/model_fitting/vlm_logits_bootstrap.csv')
     
     print(f"   - Fits数据: {len(fits_df)} 行")
     print(f"   - Bootstrap数据: {len(bootstrap_df)} 行")
@@ -520,13 +520,13 @@ def create_publication_figure():
     # Save figure
     print("\n4. Saving figures...")
     output_files = [
-        '../results/figures/publication/figure4_model_comparison_logits.png',
-        '../results/figures/publication/figure4_model_comparison_logits.pdf',
-        '../results/figures/publication/figure4_model_comparison_logits.svg'
+        '../../results/figures/publication/figure4_model_comparison_logits.png',
+        '../../results/figures/publication/figure4_model_comparison_logits.pdf',
+        '../../results/figures/publication/figure4_model_comparison_logits.svg'
     ]
     
     # Create output directory if it doesn't exist
-    os.makedirs('../results/figures/publication', exist_ok=True)
+    os.makedirs('../../results/figures/publication', exist_ok=True)
     
     for filename in output_files:
         plt.savefig(filename, dpi=300, bbox_inches='tight')
@@ -546,7 +546,7 @@ def create_simple_summary_plot():
     print("\nGenerating simplified logits-based summary plot...")
     
     # Load data
-    fits_df = pd.read_csv('../data/analysis_outputs/vlm_metacognition_logits_300boot_realtime_fits.csv')
+    fits_df = pd.read_csv('../../data/model_fitting/vlm_logits_fits.csv')
     
     fig, axes = plt.subplots(1, 3, figsize=(15, 5))
     tasks = ['Grid', 'Gabor', 'Brightness']
@@ -578,10 +578,10 @@ def create_simple_summary_plot():
     plt.tight_layout()
     
     # Create output directory if it doesn't exist
-    os.makedirs('../results/figures/supplementary', exist_ok=True)
+    os.makedirs('../../results/figures/supplementary', exist_ok=True)
     
-    plt.savefig('../results/figures/supplementary/figureS1_summary_logits.png', dpi=300, bbox_inches='tight')
-    plt.savefig('../results/figures/supplementary/figureS1_summary_logits.pdf', bbox_inches='tight')
+    plt.savefig('../../results/figures/supplementary/figureS1_summary_logits.png', dpi=300, bbox_inches='tight')
+    plt.savefig('../../results/figures/supplementary/figureS1_summary_logits.pdf', bbox_inches='tight')
     print("  ✅ Saved: figureS1_summary_logits.png")
     print("  ✅ Saved: figureS1_summary_logits.pdf")
     plt.show()

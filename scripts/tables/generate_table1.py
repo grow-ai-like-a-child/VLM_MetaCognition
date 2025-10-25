@@ -15,8 +15,8 @@ def generate_table1():
     print("=" * 60)
     
     # 读取原始数据
-    logits_file = "../data/logits/vlm_merged_models_logits_only.csv"
-    self_report_file = "../data/self_report/vlm_merged_models.csv"
+    logits_file = "../../data/logits/vlm_merged_models_logits_only.csv"
+    self_report_file = "../../data/self_report/vlm_merged_models.csv"
     
     if os.path.exists(logits_file) and os.path.exists(self_report_file):
         print("✅ 找到原始数据文件")
@@ -85,8 +85,8 @@ def generate_table1():
     table1_data = table1_data[['model', 'size', 'architecture', 'samples', 'spearman_rho', 'spearman_p', 'pearson_r']]
     
     # 保存结果
-    os.makedirs('../results/tables', exist_ok=True)
-    table1_data.to_csv('../results/tables/table1_individual_correlation.csv', index=False)
+    os.makedirs('../../results/tables', exist_ok=True)
+    table1_data.to_csv('../../results/tables/table1_individual_correlation.csv', index=False)
     
     # 创建汇总统计
     summary_stats = pd.DataFrame({
@@ -105,13 +105,13 @@ def generate_table1():
         ]
     })
     
-    summary_stats.to_csv('../results/tables/table1_summary.csv', index=False)
+    summary_stats.to_csv('../../results/tables/table1_summary.csv', index=False)
     
     print(f"\n平均相关性: ρ = {table1_data['spearman_rho'].mean():.3f}")
     print(f"R² = {table1_data['pearson_r'].mean()**2:.3f}")
     print(f"\n✅ Table 1 生成完成:")
-    print(f"   - ../results/tables/table1_individual_correlation.csv")
-    print(f"   - ../results/tables/table1_summary.csv")
+    print(f"   - ../../results/tables/table1_individual_correlation.csv")
+    print(f"   - ../../results/tables/table1_summary.csv")
     
     return table1_data, summary_stats
 

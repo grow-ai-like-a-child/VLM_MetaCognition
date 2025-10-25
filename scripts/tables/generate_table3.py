@@ -14,8 +14,8 @@ def generate_table3():
     print("=" * 60)
     
     # 读取置信度分布数据
-    logits_file = "../data/logits/vlm_merged_models_logits_only.csv"
-    self_report_file = "../data/self_report/vlm_merged_models.csv"
+    logits_file = "../../data/logits/vlm_merged_models_logits_only.csv"
+    self_report_file = "../../data/self_report/vlm_merged_models.csv"
     
     if os.path.exists(logits_file) and os.path.exists(self_report_file):
         print("✅ 找到原始数据文件")
@@ -37,8 +37,8 @@ def generate_table3():
         self_report_std = 0.845
     
     # 读取模型拟合数据
-    self_report_fits_file = "../data/analysis_outputs/model_fits.csv"
-    logits_fits_file = "../data/analysis_outputs/vlm_metacognition_logits_300boot_realtime_fits.csv"
+    self_report_fits_file = "../../data/model_fitting/vlm_selfreport_fits.csv"
+    logits_fits_file = "../../data/model_fitting/vlm_logits_fits.csv"
     
     if os.path.exists(self_report_fits_file):
         print("✅ 找到Self-report模型拟合数据")
@@ -68,8 +68,8 @@ def generate_table3():
     })
     
     # 保存结果
-    os.makedirs('../results/tables', exist_ok=True)
-    method_comparison.to_csv('../results/tables/table3_method_comparison_summary.csv', index=False)
+    os.makedirs('../../results/tables', exist_ok=True)
+    method_comparison.to_csv('../../results/tables/table3_method_comparison_summary.csv', index=False)
     
     # 创建详细统计
     detailed_stats = pd.DataFrame({
@@ -105,7 +105,7 @@ def generate_table3():
         ]
     })
     
-    detailed_stats.to_csv('../results/tables/table3_detailed_statistics.csv', index=False)
+    detailed_stats.to_csv('../../results/tables/table3_detailed_statistics.csv', index=False)
     
     print(f"\n方法比较统计:")
     print(f"Self-report: 平均置信度 = {self_report_mean:.3f}, 标准差 = {self_report_std:.3f}")
@@ -114,8 +114,8 @@ def generate_table3():
     print(f"Logits AIC范围: {logits_aic_range}")
     
     print(f"\n✅ Table 3 生成完成:")
-    print(f"   - ../results/tables/table3_method_comparison_summary.csv")
-    print(f"   - ../results/tables/table3_detailed_statistics.csv")
+    print(f"   - ../../results/tables/table3_method_comparison_summary.csv")
+    print(f"   - ../../results/tables/table3_detailed_statistics.csv")
     
     return method_comparison, detailed_stats
 

@@ -14,8 +14,8 @@ def generate_table2():
     print("=" * 60)
     
     # 读取bootstrap数据
-    self_report_bootstrap_file = "../data/analysis_outputs/bootstrap_results.csv"
-    logits_bootstrap_file = "../data/analysis_outputs/vlm_metacognition_logits_300boot_realtime_bootstrap.csv"
+    self_report_bootstrap_file = "../../data/model_fitting/vlm_selfreport_bootstrap.csv"
+    logits_bootstrap_file = "../../data/model_fitting/vlm_logits_bootstrap.csv"
     
     if os.path.exists(self_report_bootstrap_file):
         print("✅ 找到Self-report bootstrap数据")
@@ -87,9 +87,9 @@ def generate_table2():
         })
     
     # 保存结果
-    os.makedirs('../results/tables', exist_ok=True)
+    os.makedirs('../../results/tables', exist_ok=True)
     table2_df = pd.DataFrame(table2_data)
-    table2_df.to_csv('../results/tables/table2_model_fits.csv', index=False)
+    table2_df.to_csv('../../results/tables/table2_model_fits.csv', index=False)
     
     # 计算主导模型统计
     print("\n计算主导模型统计")
@@ -118,20 +118,20 @@ def generate_table2():
         })
     
     dominance_stats_df = pd.DataFrame(dominance_stats)
-    dominance_stats_df.to_csv('../results/tables/table2_dominance_statistics.csv', index=False)
+    dominance_stats_df.to_csv('../../results/tables/table2_dominance_statistics.csv', index=False)
     
     # 保存详细结果
     all_dominant = pd.concat([self_report_dominant, logits_dominant], ignore_index=True)
-    all_dominant.to_csv('../results/tables/table2_detailed_dominant_models.csv', index=False)
+    all_dominant.to_csv('../../results/tables/table2_detailed_dominant_models.csv', index=False)
     
     print(f"\n关键统计:")
     print(f"Self-report PE主导: {self_report_counts.get('PE', 0)}/{self_report_total} ({self_report_counts.get('PE', 0)/self_report_total*100:.0f}%)")
     print(f"Logits LogN主导: {logits_counts.get('LogN', 0)}/{logits_total} ({logits_counts.get('LogN', 0)/logits_total*100:.0f}%)")
     
     print(f"\n✅ Table 2 生成完成:")
-    print(f"   - ../results/tables/table2_model_fits.csv")
-    print(f"   - ../results/tables/table2_dominance_statistics.csv")
-    print(f"   - ../results/tables/table2_detailed_dominant_models.csv")
+    print(f"   - ../../results/tables/table2_model_fits.csv")
+    print(f"   - ../../results/tables/table2_dominance_statistics.csv")
+    print(f"   - ../../results/tables/table2_detailed_dominant_models.csv")
     
     return table2_df, dominance_stats_df
 
