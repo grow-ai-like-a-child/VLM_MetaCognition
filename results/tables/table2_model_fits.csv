@@ -1,7 +1,7 @@
 method,task,dominant_model
 Self-report,Grid,PE
-Self-report,Gabor,PE
-Self-report,Brightness,PE
+Self-report,Gabor,BCH
+Self-report,Brightness,BCH
 Logits-based,Grid,LogN
 Logits-based,Gabor,SDT
 Logits-based,Brightness,LogN

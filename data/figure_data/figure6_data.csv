@@ -1,0 +1,16 @@
+task,model,sum_delta_AIC,rank,data_type
+Grid,BCH,28.843735715278857,2,Self-report
+Grid,LogN,1893.629789748405,4,Self-report
+Grid,PE,0.0,1,Self-report
+Grid,SDT,4243.654364588305,5,Self-report
+Grid,WEV,653.8986567764482,3,Self-report
+Gabor,BCH,88.30608869634534,2,Self-report
+Gabor,LogN,2785.5182026093144,5,Self-report
+Gabor,PE,0.0,1,Self-report
+Gabor,SDT,914.6893608040072,4,Self-report
+Gabor,WEV,416.76586261856846,3,Self-report
+Brightness,BCH,1028.9383855882245,3,Self-report
+Brightness,LogN,3896.9946869484206,5,Self-report
+Brightness,PE,0.0,1,Self-report
+Brightness,SDT,1095.2659950936045,4,Self-report
+Brightness,WEV,339.05823323734785,2,Self-report

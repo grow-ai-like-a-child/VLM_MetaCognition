@@ -8,58 +8,59 @@ import numpy as np
 import os
 
 def generate_table2():
-    """生成Table 2: 模型拟合结果对比"""
+    """生成Table 2: 模型拟合结果对比（基于AIC）"""
     print("=" * 60)
-    print("生成 Table 2: 模型拟合结果对比")
+    print("生成 Table 2: 模型拟合结果对比（基于AIC）")
     print("=" * 60)
     
-    # 读取bootstrap数据
-    self_report_bootstrap_file = "../../data/model_fitting/vlm_selfreport_bootstrap.csv"
-    logits_bootstrap_file = "../../data/model_fitting/vlm_logits_bootstrap.csv"
+    # 读取拟合数据（基于AIC）
+    self_report_fits_file = "../../data/model_fitting/vlm_selfreport_fits.csv"
+    logits_fits_file = "../../data/model_fitting/vlm_logits_fits.csv"
     
-    if os.path.exists(self_report_bootstrap_file):
-        print("✅ 找到Self-report bootstrap数据")
-        self_report_bootstrap = pd.read_csv(self_report_bootstrap_file)
+    if os.path.exists(self_report_fits_file):
+        print("✅ 找到Self-report拟合数据")
+        self_report_fits = pd.read_csv(self_report_fits_file)
     else:
-        print("❌ Self-report bootstrap文件不存在，使用模拟数据")
-        self_report_bootstrap = create_mock_bootstrap_data('Self-report')
+        print("❌ Self-report拟合文件不存在")
+        return
     
-    if os.path.exists(logits_bootstrap_file):
-        print("✅ 找到Logits bootstrap数据")
-        logits_bootstrap = pd.read_csv(logits_bootstrap_file)
+    if os.path.exists(logits_fits_file):
+        print("✅ 找到Logits拟合数据")
+        logits_fits = pd.read_csv(logits_fits_file)
     else:
-        print("❌ Logits bootstrap文件不存在，使用模拟数据")
-        logits_bootstrap = create_mock_bootstrap_data('Logits-based')
+        print("❌ Logits拟合文件不存在")
+        return
     
-    print(f"Self-report bootstrap数据: {len(self_report_bootstrap)} 行")
-    print(f"Logits bootstrap数据: {len(logits_bootstrap)} 行")
+    print(f"Self-report拟合数据: {len(self_report_fits)} 行")
+    print(f"Logits拟合数据: {len(logits_fits)} 行")
     
-    # 计算每个VLM-task组合的主导模型
-    def get_dominant_models(bootstrap_df, method_name):
-        """计算主导模型"""
+    # 计算每个VLM-task组合的主导模型（基于AIC）
+    def get_dominant_models(fits_df, method_name):
+        """基于AIC计算主导模型"""
         dominant_models = []
         
         for task in ['Grid', 'Gabor', 'Brightness']:
-            task_data = bootstrap_df[bootstrap_df['task'] == task]
+            task_data = fits_df[fits_df['task'] == task]
             
             for vlm in task_data['vlm'].unique():
                 vlm_task_data = task_data[task_data['vlm'] == vlm]
                 
-                # 找到胜率最高的模型
-                best_model = vlm_task_data.loc[vlm_task_data['win_rate'].idxmax(), 'model']
+                # 找到AIC最小的模型
+                best_model = vlm_task_data.loc[vlm_task_data['AIC'].idxmin(), 'model']
+                best_aic = vlm_task_data['AIC'].min()
                 dominant_models.append({
                     'method': method_name,
                     'task': task,
                     'vlm': vlm,
                     'dominant_model': best_model,
-                    'max_win_rate': vlm_task_data['win_rate'].max()
+                    'min_aic': best_aic
                 })
         
         return pd.DataFrame(dominant_models)
     
     # 计算两种方法的主导模型
-    self_report_dominant = get_dominant_models(self_report_bootstrap, 'Self-report')
-    logits_dominant = get_dominant_models(logits_bootstrap, 'Logits-based')
+    self_report_dominant = get_dominant_models(self_report_fits, 'Self-report')
+    logits_dominant = get_dominant_models(logits_fits, 'Logits-based')
     
     # 创建Table 2格式的数据
     table2_data = []
@@ -105,7 +106,7 @@ def generate_table2():
     # 创建统计汇总
     dominance_stats = []
     
-    for model in ['PE', 'WEV', 'LogN', 'SDT', 'SDT+', 'SDT++', 'BCH']:
+    for model in ['PE', 'WEV', 'LogN', 'SDT', 'BCH']:
         self_count = self_report_counts.get(model, 0)
         logits_count = logits_counts.get(model, 0)
         
@@ -139,7 +140,7 @@ def create_mock_bootstrap_data(method_name):
     """创建模拟bootstrap数据"""
     vlms = ['Ovis2-34B', 'Qwen2.5-VL-7B', 'Qwen2.5-VL-32B', 'Qwen2.5-VL-72B', 'Gemma3-27B', 'Kimi-VL-A3B']
     tasks = ['Grid', 'Gabor', 'Brightness']
-    models = ['PE', 'WEV', 'LogN', 'SDT', 'SDT+', 'SDT++', 'BCH']
+    models = ['PE', 'WEV', 'LogN', 'SDT', 'BCH']
     
     data = []
     for vlm in vlms:

@@ -16,12 +16,13 @@ warnings.filterwarnings('ignore')
 from vlm_metacog_fit_fixed import (
     prepare_dataframe_corrected, 
     default_inits_and_bounds_fixed,
+    default_inits_and_bounds_no_sdt_plus,
     fit_unit_corrected_fixed,
     bootstrap_unit_corrected
 )
 
 def run_logits_analysis():
-    """运行Logits数据分析 - 包含300次Bootstrap"""
+    """运行Logits数据分析 - 不包含SDT+和SDT++，包含300次Bootstrap"""
     print("=" * 80)
     print("VLM元认知模型拟合 - Logits数据分析")
     print("=" * 80)
@@ -32,7 +33,7 @@ def run_logits_analysis():
         print("\n1. 加载数据...")
         df = pd.read_csv('../../data/logits/vlm_merged_models_logits_only.csv')
         pre = prepare_dataframe_corrected(df)
-        model_specs = default_inits_and_bounds_fixed()
+        model_specs = default_inits_and_bounds_no_sdt_plus()
         
         print(f"   数据形状: {df.shape}")
         print(f"   任务: {sorted(df['task'].unique())}")

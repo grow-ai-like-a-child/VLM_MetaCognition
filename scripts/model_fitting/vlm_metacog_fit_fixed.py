@@ -115,6 +115,37 @@ def default_inits_and_bounds_fixed() -> List[ModelSpec]:
     
     return models
 
+def default_inits_and_bounds_no_sdt_plus() -> List[ModelSpec]:
+    """不包含SDT+和SDT++的模型规格"""
+    models = []
+    
+    # PE: Positive Evidence - 修正版
+    init = np.array([-1.0, 0.0, 1.0, 2.0, 1.0])
+    bounds = [(-6, 6), (-6, 6), (-6, 6), (-6, 6), (-3, 3)]  # 限制sigma_s范围
+    models.append(ModelSpec("PE", len(init), init, bounds, nll_PE_fixed, False))
+    
+    # WEV: Weighted Evidence & Visibility
+    init = np.array([-1.0, 0.0, 1.0, 2.0, 1.0, 0.5])
+    bounds = [(-6, 6), (-6, 6), (-6, 6), (-6, 6), (-3, 3), (0, 1)]
+    models.append(ModelSpec("WEV", len(init), init, bounds, nll_WEV, True))
+    
+    # LogN: Log-Normal meta-noise
+    init = np.array([-1.0, 0.0, 1.0, 2.0, 1.0, 0.5])
+    bounds = [(-6, 6), (-6, 6), (-6, 6), (-6, 6), (-3, 3), (0, 2)]
+    models.append(ModelSpec("LogN", len(init), init, bounds, nll_LogN, False))
+    
+    # SDT: Signal Detection Theory
+    init = np.array([-1.0, 0.0, 1.0, 2.0, 1.0])
+    bounds = [(-6, 6), (-6, 6), (-6, 6), (-6, 6), (-3, 3)]
+    models.append(ModelSpec("SDT", len(init), init, bounds, nll_SDT, False))
+    
+    # BCH: Bayesian Confidence Hypothesis - 修正版
+    init = np.array([-1.0, 0.0, 1.0, 2.0, 1.0])
+    bounds = [(-6, 6), (-6, 6), (-6, 6), (-6, 6), (-3, 3)]  # 限制sigma_s范围
+    models.append(ModelSpec("BCH", len(init), init, bounds, nll_BCH_fixed, False))
+    
+    return models
+
 # ============================
 # Negative log-likelihood functions - 修正版
 # ============================

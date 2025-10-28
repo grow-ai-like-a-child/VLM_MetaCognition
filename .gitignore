@@ -92,3 +92,18 @@ Desktop.ini
 # Backup files
 *.bak
 *.backup
+
+# Calibration analysis (temporary)
+CALIBRATION_FINDINGS.md
+results/calibration/
+results/figures/calibration/
+scripts/analysis/
+scripts/figures/generate_calibration_*.py
+
+# Overleaf (temporary)
+Overleaf
+table3_overleaf_annotations.tex
+Table3_Key_Findings.md
+results/tables/table3_detailed_comparison.csv
+results/tables/table3_for_overleaf.csv
+results/tables/table3_summary.csv
