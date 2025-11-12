@@ -92,3 +92,22 @@ Desktop.ini
 # Backup files
 *.bak
 *.backup
+
+# Calibration analysis (temporary)
+CALIBRATION_FINDINGS.md
+results/calibration/
+results/figures/calibration/
+scripts/analysis/
+scripts/figures/generate_calibration_*.py
+
+# Overleaf (temporary)
+Overleaf
+table3_overleaf_annotations.tex
+Table3_Key_Findings.md
+results/tables/table3_detailed_comparison.csv
+results/tables/table3_for_overleaf.csv
+results/tables/table3_summary.csv
+
+# Research papers and supplementary materials
+How do human 16-39-43-054
+NIHMS1942905-supplement-Supplementary_text_and_graphics.docx 16-39-43-312.docx

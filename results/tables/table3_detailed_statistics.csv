@@ -3,7 +3,7 @@ self_report_mean_confidence,4.443452380952381,Self-report平均置信度
 self_report_std_confidence,0.8446824675438188,Self-report置信度标准差
 logits_mean_confidence,3.7827380952380953,Logits平均置信度
 logits_std_confidence,1.2980449089719834,Logits置信度标准差
-self_report_aic_range,10-1933,Self-report AIC范围
+self_report_aic_range,10-3301,Self-report AIC范围
 logits_aic_range,85-4351,Logits AIC范围
 confidence_correlation,Moderate (ρ = 0.21),两种方法的相关性
 model_preference_difference,Dramatic,模型偏好差异程度

@@ -1,0 +1,16 @@
+task,model,sum_delta_AIC,rank,data_type
+Grid,BCH,0.0,1,Logits
+Grid,LogN,601.2061432125884,3,Logits
+Grid,PE,0.0,1,Logits
+Grid,SDT,2791.052687832924,5,Logits
+Grid,WEV,2776.3356997310693,4,Logits
+Gabor,BCH,3099.1251811604743,3,Logits
+Gabor,LogN,8134.061393857282,5,Logits
+Gabor,PE,3099.1251811604743,3,Logits
+Gabor,SDT,0.0,1,Logits
+Gabor,WEV,10.24966685603431,2,Logits
+Brightness,BCH,629.0640789374283,4,Logits
+Brightness,LogN,0.0,1,Logits
+Brightness,PE,859.3110790611827,5,Logits
+Brightness,SDT,422.2954514944213,3,Logits
+Brightness,WEV,409.3281356315547,2,Logits

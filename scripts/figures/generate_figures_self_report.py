@@ -10,6 +10,15 @@ Integrated VLM Metacognition Analysis and Plotting System
 
 使用方法：
 python3 integrated_analysis.py
+
+Methodology based on:
+- Rigoux et al. (2014). Bayesian model selection for group studies. NeuroImage.
+- Shekhar & Rahnev (2025). Hierarchical Bayesian model comparison in metacognition.
+
+This script implements both fixed-effects (summed ΔAIC) and random-effects Bayesian 
+model selection (p_model, p_exc) following the framework by Rigoux et al. (2014).
+Random-effects analysis allows model preferences to vary across individual VLMs,
+while fixed-effects assumes all VLMs use the same underlying model.
 """
 
 import pandas as pd
@@ -33,22 +42,23 @@ def clip01(x):
     """Clip values to [1e-10, 1-1e-10]"""
     return np.clip(x, 1e-10, 1 - 1e-10)
 
-def calculate_model_posterior_from_bic(bic_matrix):
+def calculate_model_posterior_from_ic(ic_matrix):
     """
-    从BIC矩阵计算模型后验概率
+    从IC矩阵（AIC或BIC）计算模型后验概率
     
     参数:
-        bic_matrix: shape (n_subjects, n_models) 的BIC矩阵
+        ic_matrix: shape (n_subjects, n_models) 的IC矩阵（AIC或BIC）
     
     返回:
-        model_posteriors: shape (n_subjects, n_models) 的模型后验概率
+        posterior: shape (n_models,)，每个模型的平均后验概率
+        subject_posteriors: shape (n_subjects, n_models)，每个被试的后验
     """
-    # 计算delta BIC (相对于每个被试的最佳模型)
-    min_bic = np.min(bic_matrix, axis=1, keepdims=True)
-    delta_bic = bic_matrix - min_bic
+    # 计算delta IC (相对于每个被试的最佳模型)
+    min_ic = np.min(ic_matrix, axis=1, keepdims=True)
+    delta_ic = ic_matrix - min_ic
     
-    # 转换为后验概率: p(m|y) ∝ exp(-ΔBIC/2)
-    log_posterior = -delta_bic / 2
+    # 转换为后验概率: p(m|y) ∝ exp(-ΔIC/2)
+    log_posterior = -delta_ic / 2
     # 数值稳定性: 减去最大值
     log_posterior = log_posterior - np.max(log_posterior, axis=1, keepdims=True)
     posterior = np.exp(log_posterior)
@@ -56,39 +66,45 @@ def calculate_model_posterior_from_bic(bic_matrix):
     # 归一化
     posterior = posterior / np.sum(posterior, axis=1, keepdims=True)
     
-    return posterior
+    # 汇总：平均后验
+    mean_posterior = np.mean(posterior, axis=0)
+    
+    return mean_posterior, posterior
 
-def calculate_exceedance_probability(bic_matrix, n_samples=10000):
+def calculate_exceedance_probability(ic_matrix, n_samples=10000, alpha0=1.0, seed=0):
     """
-    计算超越概率和模型概率
+    计算超越概率和模型概率（基于AIC/BIC）
     
     参数:
-        bic_matrix: shape (n_subjects, n_models) 的BIC矩阵
+        ic_matrix: shape (n_subjects, n_models) 的IC矩阵
         n_samples: 采样次数
+        alpha0: Dirichlet先验参数
+        seed: 随机种子，确保可复现
     
     返回:
         p_exc: 超越概率
         p_model: 模型概率
         alpha: Dirichlet参数
     """
-    # 计算每个被试的模型后验
-    subject_posteriors = calculate_model_posterior_from_bic(bic_matrix)
+    # 计算每个被试的模型后验（使用IC而非BIC）
+    _, subject_posteriors = calculate_model_posterior_from_ic(ic_matrix)
     
     # 估计Dirichlet参数（使用VBA Toolbox方法）
     # 论文方法: α_m = α_0 + Σ_s q_{s,m}
     # 参考: Rigoux et al. (2014) Bayesian model selection for group studies
-    alpha_0 = 1  # Prior参数
-    alpha = alpha_0 + np.sum(subject_posteriors, axis=0)
+    alpha = alpha0 + np.sum(subject_posteriors, axis=0)
     
     # 计算p_model（模型频率，论文右列主图用的）
     # p_model = E[r] = α_m / Σ α_j
     p_model = alpha / np.sum(alpha)
     
-    # 从Dirichlet采样
-    samples = np.random.dirichlet(alpha, size=n_samples)
+    # 从Dirichlet采样（使用随机种子确保可复现）
+    rng = np.random.default_rng(seed)
+    samples = rng.dirichlet(alpha, size=n_samples)
     
-    # 计算超越概率：每个模型是最大值的概率
-    p_exc = np.mean(samples == np.max(samples, axis=1, keepdims=True), axis=0)
+    # 计算超越概率：使用argmax计数（修正浮点相等问题）
+    winners = np.argmax(samples, axis=1)
+    p_exc = np.bincount(winners, minlength=alpha.size) / float(n_samples)
     
     return p_exc, p_model, alpha
 
@@ -101,19 +117,19 @@ def calculate_pexc_for_task(fits_df, task):
     """
     task_data = fits_df[fits_df['task'] == task].copy()
     
-    # 构建BIC矩阵: rows=VLMs, cols=models
-    bic_pivot = task_data.pivot(index='vlm', columns='model', values='BIC')
+    # 构建AIC矩阵: rows=VLMs, cols=models (本文使用AIC进行模型比较)
+    aic_pivot = task_data.pivot(index='vlm', columns='model', values='AIC')
     
     # 确保所有VLM都有相同的模型
-    if bic_pivot.isnull().any().any():
+    if aic_pivot.isnull().any().any():
         print(f"  警告: {task}任务有缺失数据，将删除不完整的VLM")
-        bic_pivot = bic_pivot.dropna()
+        aic_pivot = aic_pivot.dropna()
     
-    bic_matrix = bic_pivot.values
-    models = bic_pivot.columns.tolist()
+    ic_matrix = aic_pivot.values
+    models = aic_pivot.columns.tolist()
     
     # 计算p_exc和p_model
-    p_exc, p_model, alpha = calculate_exceedance_probability(bic_matrix, n_samples=10000)
+    p_exc, p_model, alpha = calculate_exceedance_probability(ic_matrix, n_samples=10000, alpha0=1.0, seed=0)
     
     # 构建结果
     result = pd.DataFrame({
@@ -238,7 +254,9 @@ def plot_task_panel(ax_aic, ax_pmodel, task, task_color, panel_label, aic_summar
     else:
         # 如果没有bootstrap置信区间，使用标准误差作为误差
         std_delta = aic_sorted['std_delta_AIC'].values
-        n_vlms = aic_sorted['n_vlms_x'].values
+        # 智能匹配 n_vlms 列名（避免 _x 后缀导致的 KeyError）
+        n_vlms_col = [col for col in aic_sorted.columns if col.startswith('n_vlms')][0]
+        n_vlms = aic_sorted[n_vlms_col].values
         se_delta = std_delta / np.sqrt(n_vlms)  # 标准误差
         ci_lower = sum_delta_aic - 1.96 * se_delta
         ci_upper = sum_delta_aic + 1.96 * se_delta
@@ -293,7 +311,7 @@ def plot_task_panel(ax_aic, ax_pmodel, task, task_color, panel_label, aic_summar
     # Inset: Top 2 AIC details (excluding the best model with delta=0)
     if n_models >= 2:
         # Create inset - positioned at top-right to avoid blocking long bars
-        inset_aic = ax_aic.inset_axes([0.50, 0.65, 0.47, 0.35])
+        inset_aic = ax_aic.inset_axes([0.58, 0.75, 0.28, 0.20])
         # Exclude the best model (delta=0) and show next 2
         top2 = aic_sorted[aic_sorted['sum_delta_AIC'] > 0].head(2)
         top2_models = top2['model'].values
@@ -371,7 +389,7 @@ def plot_task_panel(ax_aic, ax_pmodel, task, task_color, panel_label, aic_summar
     ax_pmodel.spines['right'].set_visible(False)
     
     # Inset: p_exc details
-    inset_pexc = ax_pmodel.inset_axes([0.50, 0.20, 0.47, 0.35])
+    inset_pexc = ax_pmodel.inset_axes([0.65, 0.20, 0.42, 0.30])
     pexc_values = pmodel_sorted['p_exc'].values
     inset_pexc.barh(y_pos_pmodel, pexc_values, color=task_color, alpha=0.8, 
                    edgecolor='black', linewidth=0.5)
@@ -425,17 +443,12 @@ def create_publication_figure(all_task_data):
     # Add overall title
     # fig.suptitle('Model Comparison Across Tasks', fontsize=20, weight='bold', y=0.95)
     
-    # Save figure
+    # Save figure (PDF only)
     os.makedirs('../../results/figures/publication', exist_ok=True)
-    output_files = [
-        '../../results/figures/publication/figure3_model_comparison.png',
-        '../../results/figures/publication/figure3_model_comparison.pdf',
-        '../../results/figures/publication/figure3_model_comparison.svg'
-    ]
+    output_file = '../../results/figures/publication/figure3_model_comparison.pdf'
     
-    for output_file in output_files:
-        plt.savefig(output_file, dpi=300, bbox_inches='tight')
-        print(f"  ✅ Saved: {output_file}")
+    plt.savefig(output_file, bbox_inches='tight')
+    print(f"  ✅ Saved: {output_file}")
     
     plt.close()
 
@@ -529,12 +542,6 @@ def main():
             combined = aic_summary.merge(winrate_summary, on='model', how='outer')
             combined = combined.merge(pexc_result, on='model', how='outer')
             
-            # 保存任务数据
-            task_name = task.lower() if task != 'Brightness' else 'brightness'
-            combined_file = f'../../data/figure_data/{task_name}_metrics.csv'
-            combined.to_csv(combined_file, index=False)
-            print(f"     ✅ 保存: {combined_file}")
-            
             # 存储数据供后续使用
             all_task_data[task] = {
                 'aic_summary': aic_summary,
@@ -547,7 +554,7 @@ def main():
             print(f"\n   {task} 任务前3名模型:")
             print(f"   {'排名':<5} {'模型':<10} {'ΣΔAIC':<12} {'p_model':<12} {'p_exc':<12}")
             print(f"   {'-'*60}")
-            top3_aic = aic_summary.head(3)
+            top3_aic = aic_summary.sort_values('sum_delta_AIC').head(3)
             for idx, row in top3_aic.iterrows():
                 model = row['model']
                 pm = pexc_result[pexc_result['model'] == model]['p_model'].values
@@ -556,17 +563,17 @@ def main():
                 pe = pe[0] if len(pe) > 0 else 0
                 print(f"   {idx+1:<5} {model:<10} {row['sum_delta_AIC']:<12.2f} {pm:<12.3f} {pe:<12.3f}")
         
-        # 保存汇总数据
-        print("\n3. 创建全局汇总表...")
+        # 保存汇总数据为figure3_data.csv
+        print("\n3. 创建figure3_data.csv...")
         all_combined = []
         for task in tasks:
-            task_combined = pd.read_csv(f'../../data/figure_data/{task.lower() if task != "Brightness" else "brightness"}_metrics.csv')
-            task_combined.insert(0, 'task', task)
-            all_combined.append(task_combined)
+            task_data = all_task_data[task]['combined'].copy()
+            task_data.insert(0, 'task', task)
+            all_combined.append(task_data)
         
         full_summary = pd.concat(all_combined, ignore_index=True)
-        full_summary.to_csv('../../data/figure_data/summary_all_tasks.csv', index=False)
-        print("   ✅ 保存: summary_all_tasks.csv")
+        full_summary.to_csv('../../data/figure_data/figure3_data.csv', index=False)
+        print("   ✅ 保存: figure3_data.csv")
         
         # 3. 生成图表
         print("\n4. Generating figures...")
@@ -579,12 +586,9 @@ def main():
         print("\n" + "=" * 80)
         print("生成的文件:")
         print("  数据文件:")
-        for task in tasks:
-            task_name = task.lower() if task != 'Brightness' else 'brightness'
-            print(f"    - {task_name}_metrics.csv (所有指标汇总)")
-        print(f"    - summary_all_tasks.csv (所有任务汇总)")
+        print("    - figure3_data.csv (所有指标汇总)")
         print("  图表文件:")
-        print("    - figure3_model_comparison.png/pdf/svg (主图)")
+        print("    - figure3_model_comparison.pdf (主图)")
         print("    - figureS1_summary.png (补充图)")
         print("=" * 80)
         
