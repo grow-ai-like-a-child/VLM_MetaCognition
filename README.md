@@ -1,199 +1,288 @@
-# VLM Metacognition Analysis - Data Tables & Figures
+# VLM Metacognition Analysis
 
 ## 📋 项目概述
 
-本项目提供了论文《Visual Language Models Exhibit Multilayered Metacognitive Capabilities》中所有核心表格和图表的完整复现代码和数据。通过标准化的项目结构，您可以轻松重现论文中的所有关键结果。
+本项目研究视觉语言模型（VLM）的元认知能力，通过拟合多种认知模型和校准分析来研究VLM的置信度生成机制。项目包含Python和MATLAB两种实现方式，支持logits和self-report两种置信度测量方法，并提供完整的校准分析（4种校准指标）。
 
 ## 🎯 核心内容
 
-### 📊 表格数据 (Table 1, 2, 3)
-- **Table 1**: 个体VLM的logits与self-report置信度相关性分析
-- **Table 2**: 两种测量方法下的模型拟合结果对比
-- **Table 3**: Self-report与Logits方法比较汇总统计
+### 📊 模型拟合
+- **5种认知模型**: SDT, PE, WEV, LogN, BCH
+- **两种实现**: Python (PyBADS) 和 MATLAB (BADS)
+- **两种数据**: Logits-based 和 Self-report confidence
 
-### 📈 图表数据 (Figure 3, S1)
-- **Figure 3**: 模型比较图 (Self-report版本 + Logits版本)
-- **Figure S1**: 汇总图 (Self-report版本 + Logits版本)
+### 📈 校准分析 (Calibration Analysis)
+- **4种校准指标**: 
+  - ECE (absolute): 绝对误差版本的期望校准误差
+  - ECE (squared): 平方误差版本的期望校准误差
+  - ROC AUC: 标准ROC曲线下面积
+  - Selective Accuracy AUC: 选择性准确率曲线下面积
+- **多维度分析**: 按VLM模型、按任务、按VLM-任务组合
+- **可视化**: 校准曲线和指标图表
+
+### 📋 分析结果
+- **模型比较**: 基于AIC/BIC的模型选择
+- **校准分析**: 置信度校准曲线和指标
+- **统计表格**: 模型拟合结果汇总
 
 ## 📁 项目结构
 
 ```
-Data_tables_figures/
-├── README.md                    # 项目说明文档
-├── scripts/                     # 🔧 分析脚本
-│   ├── generate_all.py         # 🎯 主运行脚本 (推荐)
-│   ├── generate_all_tables.py  # 📊 表格生成脚本
-│   ├── generate_table1.py      # Table 1: 个体相关性分析
-│   ├── generate_table2.py      # Table 2: 模型拟合对比
-│   ├── generate_table3.py      # Table 3: 方法比较汇总
-│   ├── generate_figures_self_report.py  # 📈 Self-report图表生成
-│   └── generate_figures_logits.py       # 📈 Logits图表生成
-├── results/                     # 📋 分析结果
-│   ├── tables/                 # 📊 表格CSV文件
-│   │   ├── table1_individual_correlation.csv
-│   │   ├── table1_summary.csv
-│   │   ├── table2_model_fits.csv
-│   │   ├── table2_dominance_statistics.csv
-│   │   ├── table2_detailed_dominant_models.csv
-│   │   ├── table3_method_comparison_summary.csv
-│   │   └── table3_detailed_statistics.csv
-│   └── figures/                # 📈 图表文件
-│       ├── publication/       # 发表级图表
-│       │   ├── figure3_model_comparison.png/pdf/svg
-│       │   └── figure3_model_comparison_logits.png/pdf/svg
-│       └── supplementary/     # 补充图表
-│           ├── figureS1_summary.png
-│           └── figureS1_summary_logits.png/pdf
-└── data/                        # 📂 原始数据
-    ├── README.md               # 数据说明文档
-    ├── logits/                 # Logits数据
-    │   └── vlm_merged_models_logits_only.csv
-    ├── self_report/            # Self-report数据
-    │   └── vlm_merged_models.csv
-    ├── analysis_outputs/       # 分析输出数据
-    │   ├── bootstrap_results.csv
-    │   ├── model_fits.csv
-    │   ├── vlm_metacognition_logits_300boot_realtime_bootstrap.csv
-    │   └── vlm_metacognition_logits_300boot_realtime_fits.csv
-    └── figure_data/            # 图表分析数据
-        ├── grid_metrics.csv
-        ├── gabor_metrics.csv
-        ├── brightness_metrics.csv
-        └── summary_all_tasks.csv
+VLM_MetaCognition/
+├── README.md                          # 项目说明文档
+├── requirements.txt                   # Python依赖
+├── data/                              # 📂 数据文件
+│   ├── logits/                       # Logits数据
+│   ├── self_report/                  # Self-report数据
+│   ├── model_fitting_matlab/         # MATLAB拟合数据
+│   └── figure_data/                  # 图表数据
+├── scripts/                           # 🔧 分析脚本
+│   ├── model_fitting_python/         # Python模型拟合
+│   ├── model_fitting_matlab/         # MATLAB模型拟合
+│   ├── analysis/                     # 校准分析脚本
+│   │   ├── calculate_calibration_metrics_full.py
+│   │   ├── calculate_calibration_metrics.py
+│   │   └── calibration_analysis.py
+│   ├── figures/                      # 图表生成
+│   └── tables/                       # 表格生成
+├── results/                          # 📋 分析结果
+│   ├── model_fitting/                # 模型拟合结果
+│   │   ├── python/                   # Python结果
+│   │   └── matlab/                   # MATLAB结果
+│   ├── calibration_full/             # 完整校准分析结果
+│   │   ├── calibration_by_model_full.csv      # 按VLM模型分组
+│   │   ├── calibration_by_task_full.csv       # 按任务分组
+│   │   ├── calibration_overall_full.csv        # 总体统计
+│   │   └── calibration_task_model_full.csv     # 按任务-模型组合
+│   ├── figures/                      # 图表文件
+│   │   ├── calibration_full/         # 校准分析图表
+│   │   ├── publication/             # 发表级图表
+│   │   └── supplementary/            # 补充图表
+│   └── tables/                       # 表格文件
+└── model_comparisons 2/              # 参考实现（MATLAB原始代码）
 ```
 
 ## 🚀 快速开始
 
 ### 环境要求
 - Python 3.7+
-- pandas, numpy, matplotlib, scipy
+- MATLAB (可选，用于MATLAB实现)
+- 依赖包: numpy, scipy, pandas, matplotlib, pybads
 
-### 🎯 一键生成所有数据 (推荐)
+### 安装依赖
 ```bash
-cd Data_tables_figures
-python3 scripts/generate_all.py
+pip install -r requirements.txt
 ```
 
-### 📊 仅生成表格数据
+### Python模型拟合
+
+#### 拟合所有模型
 ```bash
-cd Data_tables_figures
-python3 scripts/generate_all_tables.py
+# Logits数据
+python3 scripts/model_fitting_python/run_fitting.py \
+    --data_type logits \
+    --output_dir results/model_fitting/python/align
+
+# Self-report数据
+python3 scripts/model_fitting_python/run_fitting.py \
+    --data_type selfreport \
+    --output_dir results/model_fitting/python/align
 ```
 
-### 📈 仅生成图表数据
+#### 拟合特定模型
 ```bash
-cd Data_tables_figures
-# Self-report图表
-python3 scripts/generate_figures_self_report.py
-
-# Logits图表  
-python3 scripts/generate_figures_logits.py
+# 只拟合SDT和WEV
+python3 scripts/model_fitting_python/run_fitting.py \
+    --data_type logits \
+    --models SDT WEV \
+    --output_dir results/model_fitting/python/align
 ```
 
-### 🔧 单独运行特定脚本
-```bash
-cd Data_tables_figures
-python3 scripts/generate_table1.py    # Table 1
-python3 scripts/generate_table2.py    # Table 2
-python3 scripts/generate_table3.py    # Table 3
+#### 输出结构
+结果保存在 `results/model_fitting/python/align/` 目录下：
+- `logits/` - Logits数据拟合结果
+  - `SDT.csv`
+  - `WEV.csv`
+  - `BCH.csv`
+  - `PE.csv`
+  - `LogN.csv` (如果运行)
+- `self/` - Self-report数据拟合结果
+  - `SDT.csv`
+  - `WEV.csv`
+  - `BCH.csv`
+  - `PE.csv`
+  - `LogN.csv` (如果运行)
+
+### MATLAB模型拟合
+
+#### 数据预处理
+```matlab
+% 在MATLAB中运行
+cd scripts/model_fitting_matlab/matlab
+restructureData_logits_vlm  % 预处理logits数据
+restructureData_vlm         % 预处理self-report数据
 ```
 
-## 📊 输出文件说明
+#### 拟合模型
+```matlab
+% 拟合SDT模型
+runFitting_vlm
 
-### Table 1 - 个体VLM相关性分析
-- **`table1_individual_correlation.csv`**: 每个VLM模型的Spearman和Pearson相关系数
-- **`table1_summary.csv`**: 平均相关性、R²值等汇总统计
+% 拟合LogN模型（需要先运行SDT）
+runLogN_logits_vlm  % logits数据
+runLogN_vlm         % self-report数据
+```
 
-**关键结果:**
-- 平均相关性: ρ = 0.211
-- R² = 0.039
-- 最强相关性: ovis2_34b (ρ = 0.445)
+### 校准分析
 
-### Table 2 - 模型拟合结果对比
-- **`table2_model_fits.csv`**: 各任务的主导模型
-- **`table2_dominance_statistics.csv`**: 主导模型统计
-- **`table2_detailed_dominant_models.csv`**: 详细的VLM-任务级别结果
+#### 计算校准指标
+```bash
+# 计算完整校准指标（4种方法）
+python3 scripts/analysis/calculate_calibration_metrics_full.py
+```
 
-**关键结果:**
-- Self-report: PE主导 12/18 (67%)
-- Logits: LogN主导 6/18 (33%)
+#### 输出结果
+校准分析结果保存在 `results/calibration_full/` 目录下：
+- `calibration_overall_full.csv`: 总体校准指标
+- `calibration_by_model_full.csv`: 按VLM模型分组的校准指标
+- `calibration_by_task_full.csv`: 按任务分组的校准指标
+- `calibration_task_model_full.csv`: 按任务-模型组合的校准指标
 
-### Table 3 - 方法比较汇总
-- **`table3_method_comparison_summary.csv`**: 两种方法的对比汇总
-- **`table3_detailed_statistics.csv`**: 详细统计指标
+#### 校准指标说明
+- **ECE (absolute)**: 绝对误差版本的期望校准误差，衡量置信度与准确率的绝对差异
+- **ECE (squared)**: 平方误差版本的期望校准误差（论文方法）
+- **ROC AUC**: 标准ROC曲线下面积，衡量置信度区分正确/错误决策的能力
+- **Selective Accuracy AUC**: 选择性准确率曲线下面积（论文方法），衡量基于置信度的选择性决策性能
 
-**关键结果:**
-- Self-report: 平均置信度 = 4.443, AIC范围: 10-3301
-- Logits: 平均置信度 = 3.783, AIC范围: 85-4351
+## 🔬 认知模型
 
-### Figure 3 - 模型比较图
-- **Self-report版本**: `figure3_model_comparison.png/pdf/svg`
-- **Logits版本**: `figure3_model_comparison_logits.png/pdf/svg`
+### 1. SDT (Signal Detection Theory)
+- **假设**: 决策和置信度基于同一个感觉证据分布
+- **特点**: 无元认知噪声，最简单的模型
+- **参数**: 16个 (7个μ + 1个c + 8个置信度标准)
 
-### Figure S1 - 汇总图
-- **Self-report版本**: `figureS1_summary.png`
-- **Logits版本**: `figureS1_summary_logits.png/pdf`
+### 2. PE (Positive Evidence)
+- **假设**: 置信度只考虑与决策一致的（正）证据
+- **特点**: 完全忽略与决策不一致的证据
+- **参数**: 16个 (7个μ + 1个c + 8个置信度标准)
+- **方法**: 模拟（100万次试验）
 
-## 🔬 研究方法
+### 3. WEV (Weighted Evidence Visibility)
+- **假设**: 置信度基于SDT证据和刺激可见性的加权和
+- **特点**: 同时考虑感觉信号和可见性信号
+- **参数**: 18个 (7个μ + 1个c + 8个置信度标准 + 1个metaNoise + 1个w)
 
-### 置信度测量方法
-1. **Self-report Confidence**: 通过提示词让VLM直接报告置信度 (1-5量表)
-2. **Logits-based Confidence**: 基于概率差异的内部证据强度 `confidence = 1 + 4 × |p_A - p_B|`
+### 4. LogN (Log-Normal Meta Noise)
+- **假设**: 元认知噪声遵循对数正态分布
+- **特点**: 信号依赖的元认知噪声（远离决策标准的置信度标准有更大的噪声）
+- **参数**: 17个 (7个μ + 1个c + 8个置信度标准 + 1个metaNoise)
+- **方法**: 数值积分
 
-### 认知模型
-- **PE** (Positive-Evidence): 正证据模型
-- **WEV** (Weighted-Evidence-Visibility): 加权证据可见性模型
-- **LogN** (Log-Normal): 对数正态模型
-- **SDT** (Signal Detection Theory): 信号检测理论模型
-- **SDT+**, **SDT++**: SDT的变体
-- **BCH** (Bayesian Confidence Hypothesis): 贝叶斯置信度假设
+### 5. BCH (Bayesian Confidence Hypothesis)
+- **假设**: 置信度是正确选择的后验概率
+- **特点**: 置信度标准定义在后验概率空间（而非证据空间）
+- **参数**: 16个 (7个μ + 1个c_threshold + 8个confThresholds)
 
-### 统计方法
-- **AIC** (Akaike Information Criterion): 模型比较
-- **Bootstrap分析**: 300次重采样验证
-- **相关性分析**: Spearman和Pearson相关系数
+## 📊 主要发现
 
-## 📈 主要发现
+### 校准分析结果
+基于24,192个试验的总体校准指标：
+- **平均置信度**: 4.304 (1-5量表)
+- **平均准确率**: 0.567 (56.7%)
+- **ECE (squared)**: 0.113 (平方误差版本的期望校准误差)
+- **ROC AUC**: 0.544 (置信度区分正确/错误决策的能力)
+- **Selective AUC**: 0.569 (基于置信度的选择性决策性能)
 
-### 1. 多层元认知能力
-VLMs展现出两种不同的元认知机制：
-- **Proto-metacognition**: 基于内部不确定性的计算路径 (Logits)
-- **Explicit metacognition**: 基于显式置信度报告的计算路径 (Self-report)
+**关键发现**：
+- Grid任务校准最好 (ECE_squared = 0.019, Selective AUC = 0.946)
+- qwen2.5-vl-7b校准表现最好 (ECE_squared = 0.024)
+- Brightness和Gabor任务校准较差 (ECE_squared > 0.24)
 
-### 2. 方法依赖性
-- **Self-report**: 偏好确定性信号模型 (PE主导)
-- **Logits**: 偏好多样化模型 (LogN, SDT+主导)
+### 模型分布统计
+基于45个(VLM, task)组合的最佳模型统计（MATLAB结果）：
+- **SDT**: 71.1% (32/45) - 主导模型
+- **BCH**: 22.2% (10/45)
+- **PE**: 4.4% (2/45)
+- **LogN**: 2.2% (1/45)
 
-### 3. 置信度分布差异
-- **Self-report**: 高度集中 (65.75%在5级)
-- **Logits**: 更分散 (20.88%在1-2级)
+### 数据类型差异
+- **LOGITS数据**: SDT占66.7% (12/18)，BCH占16.7% (3/18)
+- **SELF数据**: SDT占74.1% (20/27)，BCH占25.9% (7/27)
+
+### 理论意义
+- **VLM的元认知机制更简单**: 大部分任务符合SDT模型，说明VLM的置信度是决策证据的直接反映，没有额外的元认知噪声
+- **与人类行为差异**: 人类需要更复杂的模型（LogN、PE等），而VLM更接近"理想观察者"
+- **方法依赖性**: 不同置信度测量方法（logits vs self-report）可能揭示不同的元认知机制
 
 ## 🔧 技术细节
 
-### 数据来源
-- **6个VLM模型**: gemma3_27b, kimi-vl-a3b, ovis2_34b, qwen2.5-vl-32b, qwen2.5-vl-72b, qwen2.5-vl-7b
-- **3个视觉任务**: Grid, Gabor, Brightness
-- **7个认知模型**: PE, WEV, LogN, SDT, SDT+, SDT++, BCH
+### 优化算法
+- **Python**: PyBADS (Bayesian Adaptive Direct Search)
+- **MATLAB**: BADS (Bayesian Adaptive Direct Search)
+- **策略**: 
+  - 模拟模型（PE）: 自动运行5次，选择最佳结果
+  - 解析模型（SDT, WEV, LogN, BCH）: 运行1次
 
-### 分析流程
-1. **数据预处理**: 合并logits和self-report数据
-2. **模型拟合**: 使用AIC进行模型比较
-3. **Bootstrap验证**: 300次重采样确定主导模型
-4. **统计分析**: 计算相关性、置信度分布等指标
-5. **可视化**: 生成发表级图表
+### 数据格式
+输入CSV文件格式：
+- `stimulus_type`: S1 或 S2
+- `difficulty_level`: 难度等级 (1-7)
+- `choice`: S1 或 S2 (响应)
+- `confidence`: 1-5 (置信度评分)
+- `model`: VLM模型名称
+- `task`: 任务名称 (Grid, Gabor, Brightness)
+- `qid`: 问题ID
 
-## 📚 引用
+### VLM模型
+- gemma3_27b (Google)
+- kimi-vl-a3b (Moonshot)
+- ovis2_34b (OpenGVLab)
+- qwen2.5-vl-32b (Alibaba)
+- qwen2.5-vl-72b (Alibaba)
+- qwen2.5-vl-7b (Alibaba)
+- claude-sonnet-4-5 (Anthropic)
+- gpt-4o (OpenAI)
+- gpt-5 (OpenAI)
 
-如果您使用了本项目的数据或代码，请引用原始论文：
+### 视觉任务
+- **Grid**: 网格模式识别任务
+- **Gabor**: Gabor滤波器模式任务
+- **Brightness**: 亮度比较任务
 
-```bibtex
-@article{vlm_metacognition_2024,
-  title={Visual Language Models Exhibit Multilayered Metacognitive Capabilities},
-  author={[Authors]},
-  journal={[Journal]},
-  year={2024}
-}
-```
+## 📈 输出文件说明
+
+### 模型拟合结果
+每个模型生成一个CSV文件，包含以下列：
+- `task`: 任务名称
+- `vlm`: VLM模型名称
+- `model`: 认知模型名称
+- `nll`: 负对数似然度
+- `AIC`: Akaike信息准则
+- `BIC`: Bayesian信息准则
+- `n_params`: 参数数量
+- `n_trials`: 试验数量
+- `delta_AIC`: 与最佳模型的AIC差异
+- `delta_BIC`: 与最佳模型的BIC差异
+
+### 校准分析结果
+校准分析结果包含4种校准指标，保存在 `results/calibration_full/` 目录下：
+- `calibration_overall_full.csv`: 总体校准指标（所有VLM和任务）
+- `calibration_by_model_full.csv`: 按VLM模型分组的校准指标（9个VLM）
+- `calibration_by_task_full.csv`: 按任务分组的校准指标（3个任务）
+- `calibration_task_model_full.csv`: 按任务-模型组合的校准指标（27个组合）
+
+每个文件包含以下指标：
+- `mean_confidence`: 平均置信度
+- `mean_accuracy`: 平均准确率
+- `ECE_absolute`: 绝对误差版本的期望校准误差
+- `ECE_squared`: 平方误差版本的期望校准误差
+- `ROC_AUC`: ROC曲线下面积
+- `Selective_AUC`: 选择性准确率曲线下面积
+
+## 📚 参考文献
+
+本项目基于以下研究：
+- Shekhar, M., & Rahnev, D. (2024). How do humans give confidence? A comprehensive comparison of process models of perceptual metacognition. *Journal of Experimental Psychology: General*.
 
 ## 🤝 贡献
 
@@ -201,8 +290,8 @@ VLMs展现出两种不同的元认知机制：
 
 ## 📄 许可证
 
-本项目采用MIT许可证 - 详见LICENSE文件。
+本项目采用MIT许可证。
 
 ---
 
-**注意**: 本项目提供了论文中所有核心结果的完整复现，确保研究的可重现性和透明度。
+**注意**: 本项目提供了完整的模型拟合和分析流程，确保研究的可重现性和透明度。
