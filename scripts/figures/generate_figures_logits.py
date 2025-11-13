@@ -1,9 +1,18 @@
 #!/usr/bin/env python3
 """
 VLM Metacognition Analysis - Complete Figure Generation
-使用VLM_Metacognition_Analysis_Package中的现有结果生成figure3_model_comparison图表
+使用VLM_Metacognition_Analysis_Package中的现有结果生成figure4_model_comparison图表
 
 基于logits置信度的分析结果
+
+Methodology based on:
+- Rigoux et al. (2014). Bayesian model selection for group studies. NeuroImage.
+- Shekhar & Rahnev (2025). Hierarchical Bayesian model comparison in metacognition.
+
+This script implements both fixed-effects (summed ΔAIC) and random-effects Bayesian 
+model selection (p_model, p_exc) following the framework by Rigoux et al. (2014).
+Random-effects analysis allows model preferences to vary across individual VLMs,
+while fixed-effects assumes all VLMs use the same underlying model.
 """
 
 import pandas as pd
@@ -25,26 +34,26 @@ plt.rcParams['xtick.labelsize'] = 14
 plt.rcParams['ytick.labelsize'] = 14
 plt.rcParams['font.family'] = 'sans-serif'
 
-def calculate_model_posterior_from_bic(bic_matrix):
+def calculate_model_posterior_from_ic(ic_matrix):
     """
-    从BIC矩阵计算模型后验概率
+    从IC矩阵（AIC或BIC）计算模型后验概率
     
     参数:
-        bic_matrix: shape (n_subjects, n_models)，每个被试对每个模型的BIC
+        ic_matrix: shape (n_subjects, n_models)，IC值（AIC或BIC，越小越好）
     
     返回:
-        posterior: shape (n_models,)，每个模型的后验概率
+        mean_posterior: shape (n_models,)，每个模型的平均后验概率
+        subject_posteriors: shape (n_subjects, n_models)，每个被试的后验
     """
-    n_subjects, n_models = bic_matrix.shape
+    n_subjects, n_models = ic_matrix.shape
     
-    # 转换BIC为对数后验（BIC越小越好）
-    # log p(model|data) ∝ -0.5 * BIC
-    log_likelihood = -0.5 * bic_matrix
+    # 转换IC为对数似然: log p(model|data) ∝ -0.5 * IC
+    log_likelihood = -0.5 * ic_matrix
     
     # 对每个被试，计算模型后验
     subject_posteriors = np.zeros((n_subjects, n_models))
     for i in range(n_subjects):
-        # 归一化（softmax）
+        # 归一化（softmax）以计算后验概率
         ll = log_likelihood[i, :]
         ll_max = np.max(ll)
         exp_ll = np.exp(ll - ll_max)
@@ -55,9 +64,9 @@ def calculate_model_posterior_from_bic(bic_matrix):
     
     return mean_posterior, subject_posteriors
 
-def calculate_exceedance_probability(bic_matrix, n_samples=10000):
+def calculate_exceedance_probability(ic_matrix, n_samples=10000, alpha0=1.0, seed=0):
     """
-    使用随机效应贝叶斯模型选择计算超越概率
+    使用随机效应贝叶斯模型选择计算超越概率（基于AIC/BIC）
     
     基于Dirichlet-Multinomial模型，使用VBA Toolbox方法
     参考: 
@@ -65,34 +74,37 @@ def calculate_exceedance_probability(bic_matrix, n_samples=10000):
         - Rigoux et al. (2014) Bayesian model selection for group studies - Revisited
     
     参数:
-        bic_matrix: shape (n_subjects, n_models)
+        ic_matrix: shape (n_subjects, n_models)，IC值（AIC或BIC）
         n_samples: MCMC采样数
+        alpha0: Dirichlet先验参数
+        seed: 随机种子，确保可复现
     
     返回:
         p_exc: shape (n_models,)，每个模型的超越概率
         p_model: shape (n_models,)，每个模型的频率（右列主图）
         alpha: Dirichlet参数
     """
-    n_subjects, n_models = bic_matrix.shape
+    n_subjects, n_models = ic_matrix.shape
     
-    # 计算每个被试的模型后验
-    _, subject_posteriors = calculate_model_posterior_from_bic(bic_matrix)
+    # 计算每个被试的模型后验（使用IC而非BIC）
+    _, subject_posteriors = calculate_model_posterior_from_ic(ic_matrix)
     
     # 估计Dirichlet参数（使用VBA Toolbox方法）
     # 论文方法: α_m = α_0 + Σ_s q_{s,m}
     # 参考: Rigoux et al. (2014) Bayesian model selection for group studies
-    alpha_0 = 1  # Prior参数
-    alpha = alpha_0 + np.sum(subject_posteriors, axis=0)
+    alpha = alpha0 + np.sum(subject_posteriors, axis=0)
     
     # 计算p_model（模型频率，论文右列主图用的）
     # p_model = E[r] = α_m / Σ α_j
     p_model = alpha / np.sum(alpha)
     
-    # 从Dirichlet采样
-    samples = np.random.dirichlet(alpha, size=n_samples)
+    # 从Dirichlet采样（使用随机种子确保可复现）
+    rng = np.random.default_rng(seed)
+    samples = rng.dirichlet(alpha, size=n_samples)
     
-    # 计算超越概率：每个模型是最大值的概率
-    p_exc = np.mean(samples == np.max(samples, axis=1, keepdims=True), axis=0)
+    # 计算超越概率：使用argmax计数（修正浮点相等问题）
+    winners = np.argmax(samples, axis=1)
+    p_exc = np.bincount(winners, minlength=n_models) / float(n_samples)
     
     return p_exc, p_model, alpha
 
@@ -215,7 +227,7 @@ def calculate_pexc_for_task(fits_df, task):
                 aic_matrix[i, j] = np.inf  # 如果模型不存在，设为无穷大
     
     # 计算p_exc和p_model
-    p_exc, p_model, alpha = calculate_exceedance_probability(aic_matrix)
+    p_exc, p_model, alpha = calculate_exceedance_probability(aic_matrix, n_samples=10000, alpha0=1.0, seed=0)
     
     result = pd.DataFrame({
         'model': model_list,
@@ -257,8 +269,9 @@ def plot_task_panel(ax_aic, ax_pmodel, task, task_color, panel_label, aic_summar
     
     # 计算bootstrap置信区间的误差
     # 使用delta_AIC的标准误作为置信区间（而不是AIC的标准误）
-    std_delta_aic = aic_summary['std_delta_AIC'].values
-    n_vlms = aic_summary['n_vlms'].values
+    # 注意：必须从aic_sorted取值，确保索引对应
+    std_delta_aic = aic_sorted['std_delta_AIC'].values
+    n_vlms = aic_sorted['n_vlms'].values
     
     # 计算标准误
     se_aic = std_delta_aic / np.sqrt(n_vlms)
@@ -315,7 +328,8 @@ def plot_task_panel(ax_aic, ax_pmodel, task, task_color, panel_label, aic_summar
     # Inset: Top 2 AIC details (excluding the best model with delta=0)
     if n_models >= 2:
         # Create inset - positioned at top-right to avoid blocking long bars
-        inset_aic = ax_aic.inset_axes([0.80, 0.80, 0.15, 0.15])
+        # 与figure3保持一致的大小
+        inset_aic = ax_aic.inset_axes([0.58, 0.75, 0.28, 0.20])
         # Exclude the best model (delta=0) and show next 2
         top2 = aic_sorted[aic_sorted['sum_delta_AIC'] > 0].head(2)
         top2_models = top2['model'].values
@@ -395,7 +409,8 @@ def plot_task_panel(ax_aic, ax_pmodel, task, task_color, panel_label, aic_summar
     # Inset: p_exc
     if 'p_exc' in pexc_result.columns:
         # Create inset - positioned slightly lower but with distance from bottom
-        inset_pexc = ax_pmodel.inset_axes([0.65, 0.20, 0.32, 0.30])
+        # 与figure3保持一致的大小
+        inset_pexc = ax_pmodel.inset_axes([0.65, 0.20, 0.42, 0.30])
         
         # Sort by p_exc, take top 5
         pexc_sorted = pexc_result.sort_values('p_exc', ascending=False).head(5)
@@ -517,20 +532,32 @@ def create_publication_figure():
     # fig.suptitle('VLM Metacognition: Model Comparison Across Visual Tasks (Logits-based)', 
     #              fontsize=18, weight='bold', y=0.98)
     
-    # Save figure
+    # Save data as figure4_data.csv
+    print("\n3. Saving data...")
+    all_combined = []
+    for task in tasks:
+        task_info = task_data[task]
+        task_data_df = task_info['aic_summary'].merge(
+            task_info['winrate_summary'], on='model', how='outer'
+        ).merge(
+            task_info['pexc_result'], on='model', how='outer'
+        )
+        task_data_df.insert(0, 'task', task)
+        all_combined.append(task_data_df)
+    
+    full_data = pd.concat(all_combined, ignore_index=True)
+    full_data.to_csv('../../data/figure_data/figure4_data.csv', index=False)
+    print("   ✅ Saved: figure4_data.csv")
+    
+    # Save figure (PDF only)
     print("\n4. Saving figures...")
-    output_files = [
-        '../../results/figures/publication/figure4_model_comparison_logits.png',
-        '../../results/figures/publication/figure4_model_comparison_logits.pdf',
-        '../../results/figures/publication/figure4_model_comparison_logits.svg'
-    ]
+    output_file = '../../results/figures/publication/figure4_model_comparison_logits.pdf'
     
     # Create output directory if it doesn't exist
     os.makedirs('../../results/figures/publication', exist_ok=True)
     
-    for filename in output_files:
-        plt.savefig(filename, dpi=300, bbox_inches='tight')
-        print(f"   ✅ Saved: {filename}")
+    plt.savefig(output_file, bbox_inches='tight')
+    print(f"   ✅ Saved: {output_file}")
     
     print("\n" + "=" * 80)
     print("✅ Logits-based Figure generation complete!")
